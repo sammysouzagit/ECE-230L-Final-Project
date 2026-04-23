@@ -1,4 +1,4 @@
-module top 
+module top
 (
     input clk,           // 100 MHz
     input btnC,          // reset
@@ -16,7 +16,7 @@ wire btnC_1Hz;     //Stretch load signal
 `ifndef SYNTHESIS
     assign clk_1Hz = clk;
 `else
-    clk_div #(.INPUT_FREQ(100_000_000), .OUTPUT_FREQ(1)) clk_div_1Hz 
+    clk_div #(.INPUT_FREQ(100_000_000), .OUTPUT_FREQ(1)) clk_div_1Hz
     (.iclk(clk) , .rst(btnC) , .oclk(clk_1Hz));
 `endif
 
@@ -36,7 +36,7 @@ seven_segment_inf seven_segment_inf_inst (.clk(clk), .rst(btnC), .count(count) ,
 /******** UNCOMMENT & UPDATE THIS SECTION ********/
 //wire "count" feeds in count value to seven segment display. This should be a 6-bit value
 //This will decide if seven segment display shows stopwatch count or timer count
-wire [5:0] count = (mode) ? timer_state : stopwatch_state;
+wire [5:0] count = mode ? timer1.state : stopwatch1.state;
 
 /******** UPDATE THIS SECTION ********/
 /******* INITIALIZE STOPWATCH AND TIMER MODULE ***********/
@@ -45,38 +45,26 @@ wire mode   = sw[0];        // 0 = stopwatch, 1= timer
 wire run    = sw[1];        // 0 = pause (circuit holds it state), 1 = run (counter increments/decrements)
 wire load   = sw[2];        // 1 = load value from load_value into timer counter, 0 = do nothing
 wire [5:0] load_value = sw[15:10];      //Set Timer Value (Value to load in timer)
+wire [5:0] timer1.state;
+wire [5:0] stopwatch1.state;
 
 //Stopwatch Module Instance
 //Use "clk_1Hz" as clock signal to stopwatch and timer modules
-
-wire [5:0] stopwatch_state;
-wire [5:0] timer_state;
-
-stopwatch stopwatch_inst (
+stopwatch stopwatch1 (
     .clk(clk_1Hz),
     .rst(btnC),
-    .en(run && !mode),
-    .state(stopwatch_state)
+    .en(~mode & run),
+    .state(led[8:3])
 );
-
 
 //Timer Module Instance
 //Use "clk_1Hz" as clock signal to stopwatch and timer modules
-
-
-timer timer_inst (
+timer timer1 (
     .clk(clk_1Hz),
     .rst(btnC),
-    .en(run && mode),
-    .load(load),
+    .en(mode & run),              
+    .load(load),            
+    //.Default(load_value),
     .load_value(load_value),
-    .state(timer_state)
+    .state(led[15:10])
 );
-
-assign led[8:3]   = stopwatch_state;
-assign led[15:10] = timer_state;
-assign led[9]     = 1'b0;
-assign led[2:0]   = 3'b0;
-
-
-endmodule
